@@ -48,3 +48,7 @@ button { cursor: pointer; } .small { width: 46px; height: 46px; display: grid; p
 @media (hover: none) { .keys { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
 .small[aria-label^="4배속"][aria-pressed="true"] svg { display: none; } .small[aria-label^="4배속"][aria-pressed="true"]::after { content: "4x"; font: 800 17px/1 var(--font); }
+
+/* 밝은 하늘과 숲 위에서도 제목이 읽히게 */
+.hud .name { background: #fffdf4f2; color: #17301f !important; text-shadow: none !important; border-radius: 12px; padding: 5px 14px 6px; width: fit-content; } .hud .name small { color: #4d6455 !important; }
+.title { position: relative; isolation: isolate; } .title::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 190px; background: linear-gradient(#12281aa8, #12281a00); pointer-events: none; } .hud .enter { position: relative; }
