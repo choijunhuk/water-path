@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>물길</title>
+<meta name="description" content="산골의 땅을 파고 쌓아 물을 이끄는 게임. 물은 진짜로 흐르고, 흔적을 남깁니다.">
+<meta name="theme-color" content="#dfeef0">
+<meta property="og:type" content="website">
+<meta property="og:title" content="물길">
+<meta property="og:description" content="산골의 땅을 파고 쌓아 물을 이끄는 게임. 물은 진짜로 흐르고, 흔적을 남깁니다.">
+<meta property="og:url" content="https://choijunhuk.github.io/water-path/">
+<meta property="og:image" content="https://choijunhuk.github.io/water-path/docs/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gowun-batang@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gowun-batang@5/700.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<main id="stage"><p class="loading" role="status">산골을 빚고 있습니다.</p></main>
+<noscript>이 게임은 JavaScript가 켜져 있어야 합니다.</noscript>
+<script type="module">
+const stage = document.getElementById("stage"), say = (t) => { stage.innerHTML = `<p class="loading" role="alert">${t}</p>`; };
+if (!document.createElement("canvas").getContext("webgl2")) say("이 브라우저에서는 3D 화면(WebGL2)을 쓸 수 없습니다. 최신 크롬, 엣지, 사파리, 파이어폭스로 열어 주세요.");
+else try {
+  const { start } = await import("./src/game.js"); window.game = await start(stage);
+} catch (e) { console.error(e); say("게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요."); }
+</script>
+</body>
+</html>
