@@ -1,12 +1,12 @@
 // 규칙. 붓질, 흙자루, 목표, 되돌리기. 화면을 모른다
 import { makeFlow, W, H, N, L, DT } from "./flow.js";
-import { build } from "./land.js";
+import { build, YARD } from "./land.js";
 export { W, H, N, L, DT };
 export const SPADE = .005, BRUSH = 3.6, BITE = .19, HOLD = 90; // 한 삽의 부피, 붓의 크기(칸), 한 번 그은 깊이, 이기려면 버틸 시간
 const SPAN = Math.ceil(BRUSH), STAMP = []; for (let y = -SPAN - 1; y <= SPAN + 1; y++) for (let x = -SPAN - 1; x <= SPAN + 1; x++) STAMP.push([x, y]);
 
 export function makeGame(def) {
-  const land = build(def), flow = makeFlow(), first = land.h.slice(); flow.h.set(land.h); flow.soak.set(land.soak); flow.soft.set(land.soft); flow.floor.set(land.floor); const mine = new Float32Array(N); // 내가 손으로 바꾼 높이
+  const land = build(def), flow = makeFlow(), first = land.h.slice(); flow.h.set(land.h); flow.soak.set(land.soak); flow.soft.set(land.soft); flow.floor.set(land.floor); if (def.settle) flow.settle = def.settle; const mine = new Float32Array(N); // 내가 손으로 바꾼 높이
   const s = {
     def, land, flow, first, ice: land.ice.slice(), step: 0, bag: (def.bag ?? 0) * SPADE, moved: 0, state: "play", hold: 0, version: 1, log: [],
     goals: land.goals.map((g) => ({ ...g, p: 0, raw: 0, clean: 1, ok: false })), homes: land.homes.map((o) => ({ ...o, damp: 0 })), gates: land.gates.map((g) => ({ ...g })), raining: false,
@@ -60,17 +60,17 @@ export function makeGame(def) {
     if (s.state !== "play" && s.state !== "won") return; s.step++;
     for (const g of s.gates) { if (g.by !== undefined) { const o = s.goals[g.by]; g.open = o.p >= 1 || (g.open && o.p > .6); } const to = g.open ? 0 : 1; if (g.now === to) continue; g.now = to > g.now ? Math.min(1, g.now + .04) : Math.max(0, g.now - .04); const z = g.low + (g.high - g.low) * g.now; for (const i of g.cells) h[i] = z; s.version++; }
     for (const q of def.springs ?? []) { const v = q.rate * DT / 5, i = q.y * W + q.x; for (const j of [i, i - 1, i + 1, i - W, i + W]) flow.pour(j, v, q.mud ?? 0); }
-    if (def.rain) { const r = def.rain, at = (Math.max(0, s.step) * DT) % (r.on + r.off); s.raining = at < r.on; if (s.raining) { const v = r.rate * DT; for (let i = 0; i < N; i++) d[i] += v; flow.given += v * N * L * L; } }
+    if (def.rain) { const r = def.rain, at = (Math.max(0, s.step) * DT) % (r.on + r.off); s.raining = s.step >= 0 && at >= r.off; if (s.raining) { const v = r.rate * DT; let n = 0; for (let i = 0; i < N; i++) if (land.kind[i] !== YARD) { d[i] += v; n++; } flow.given += v * n * L * L; } }
     flow.step();
     if (s.step % 6 === 0) { melt(); for (const b of s.boulders) roll(b); judge(); }
   };
-  const melt = () => { let any = false; const { ice } = s; for (let i = 0; i < N; i++) { if (ice[i] <= 0) continue; const x = i % W; if (d[i] > .02 || (x && d[i - 1] > .03) || (x < W - 1 && d[i + 1] > .03) || (i >= W && d[i - W] > .03) || (i < N - W && d[i + W] > .03)) { ice[i] = Math.max(0, ice[i] - .045); if (!ice[i]) flow.soft[i] = land.lock[i] ? 0 : 1; any = true; } } if (any) s.version++; };
+  const melt = () => { let any = false; const { ice } = s; for (let i = 0; i < N; i++) { if (ice[i] <= 0) continue; const x = i % W; if (d[i] > .02 || (x > 3 && (d[i - 1] > .03 || d[i - 4] > .03)) || (x < W - 4 && (d[i + 1] > .03 || d[i + 4] > .03)) || (i >= W * 4 && (d[i - W] > .03 || d[i - W * 4] > .03)) || (i < N - W * 4 && (d[i + W] > .03 || d[i + W * 4] > .03))) { ice[i] = Math.max(0, ice[i] - .045); if (!ice[i]) flow.soft[i] = land.lock[i] ? 0 : 1; any = true; } } if (any) s.version++; };
   const judge = () => {
     let all = s.goals.length > 0;
     for (const g of s.goals) {
       if (g.t === "bridge") { let v = 0, n = 0; for (const i of g.cells) if (d[i] > .01) { v += h[i] + d[i]; n++; } g.raw += ((n > 3 ? v / n - g.deck : -1) - g.raw) * .15; g.p = g.raw < 0 ? 1 : 0; }
       else if (g.t === "mill") { let q = 0; const [ux, uy] = g.dir, f = ux ? qx : qy; for (const i of g.cells) q += f[i] * (ux + uy); q = Math.max(0, q) * L; g.raw += (q - g.raw) * .12; g.p = Math.min(1, g.raw / g.need); }
-      else { let v = 0, wet = 0, dirt = 0; for (const i of g.cells) { v += Math.min(d[i], g.need); wet += d[i]; dirt += m[i]; } g.p = Math.min(1, v / g.need / g.cells.length / .85); g.clean = wet > .5 ? 1 - Math.min(1, dirt / wet / .22) : 1; if (g.clear) g.p *= g.clean > 0 ? 1 : .6; }
+      else { let v = 0, wet = 0, dirt = 0; for (const i of g.cells) { v += Math.min(d[i], g.need); wet += d[i]; dirt += m[i]; } g.p = Math.min(1, v / g.need / g.cells.length / .85); g.clean = wet > .5 ? 1 - Math.min(1, dirt / wet / .22) : 1; if (g.clear) g.p *= Math.min(1, g.clean / .45); }
       g.ok = g.p >= .999; if (!g.ok) all = false;
     }
     if (s.step >= 0) for (const o of s.homes) { let wet = 0; for (const i of o.cells) if (d[i] > .022) wet++; const on = wet > o.cells.length * .06; o.damp = Math.min(1, Math.max(0, o.damp + (on ? .035 : -.02))); if (o.damp >= 1 && s.state === "play") { s.state = "lost"; tool = null; } }

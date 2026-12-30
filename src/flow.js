@@ -17,7 +17,7 @@ export function makeFlow() {
     fall: new Float32Array(N), // 가장자리에서 떨어지는 양 (그림용)
     soft: new Float32Array(N).fill(1), // 얼마나 잘 깎이나. 0이면 돌
     floor: new Float32Array(N).fill(-9), // 이보다 깊이는 못 깎는다
-    given: 0, drunk: 0, gone: 0, silt: 0, lost: 0, brought: 0, muddy: false, wild: true,
+    given: 0, drunk: 0, gone: 0, silt: 0, lost: 0, brought: 0, muddy: false, wild: true, settle: DROP,
   };
   const { h, d, qx, qy, m, soak, fall, soft, floor } = f, out = new Float32Array(N), dm = new Float32Array(N), k = G * DT, r = DT / L;
 
@@ -55,7 +55,7 @@ export function makeFlow() {
       let s = soak[i] * DT; if (s > a) s = a; drunk += s; d[i] = a - s; if (!wild) continue;
       const x = i % W, u = (qx[i] + (x ? qx[i - 1] : 0)) * .5, v = (qy[i] + (i >= W ? qy[i - W] : 0)) * .5, fast = Math.sqrt(u * u + v * v) / (a + .01) - CALM, hold = fast > 0 && a > .012 ? LOAD * fast * (a > .2 ? .2 : a) : 0, e = hold - m[i];
       if (e > 0) { let k = e * BITE * soft[i] * DT; const left = h[i] - floor[i]; if (k > left) k = left > 0 ? left : 0; if (k > 0) { h[i] -= k; m[i] += k; f.muddy = true; } }
-      else if (e < 0) { const k = -e * DROP * DT; m[i] -= k; if (soft[i] > 0) h[i] += k; else silt += k; }
+      else if (e < 0) { const k = -e * f.settle * DT; m[i] -= k; if (soft[i] > 0) h[i] += k; else silt += k; }
     }
     f.silt += silt * L * L; if (wild && ++beat % 5 === 0) slump();
     f.drunk += drunk * L * L;

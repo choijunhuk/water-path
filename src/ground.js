@@ -24,11 +24,18 @@ export function makeGround(scene, u) {
         float steep = (1. - vN.y) * 1.5, life = vL.y, dug = vM.x, ice = vL.w, depth = vQ.x - vW.y; float wet = max(vL.z, smoothstep(-.02, .02, depth));
         // 마른 흙: 갈라지고 바랜 흙빛
         vec3 dry = mix(uEarthA, uEarthB, clamp(big.r * .7 + fine.g * .5 - .1, 0., 1.)); float crack = smoothstep(.0, .16, mid.b); dry = mix(dry, mix(vec3(.30, .29, .13), vec3(.50, .46, .22), fine.g), smoothstep(.42, .68, big.r * .7 + mid.g * .3) * .6); dry *= mix(1., .74 + crack * .26, (1. - life) * smoothstep(.2, .05, steep) * smoothstep(.45, .7, big.a + .2));
+        // 마른 땅의 결: 오솔길, 자갈밭, 마른 풀밭, 낙엽
+        vec4 wide = texture2D(uPat, vW.xz * .043 + .21), grit = texture2D(uPat, vW.xz * .95 + .6); float flat_ = 1. - smoothstep(.12, .3, steep);
+        dry = mix(dry, dry * vec3(.70, .66, .62), smoothstep(.44, .7, wide.g * .35 + mid.r * .65) * .65);
+        float straw = smoothstep(.5, .62, wide.r * .6 + big.g * .4 + (fine.g - .5) * .3) * flat_; vec3 strawC = mix(vec3(.33, .30, .13), vec3(.62, .55, .27), fine.g * .75 + mid.g * .3); dry = mix(dry, strawC, straw * .8);
+        float stony = smoothstep(.6, .74, texture2D(uPat, vW.xz * .071 + .55).r + (mid.g - .5) * .2) * flat_; vec3 pebbleD = mix(vec3(.36, .33, .29), vec3(.72, .67, .58), texture2D(uPat, vW.xz * .7 + .15).g) * (.7 + .3 * smoothstep(.05, .3, grit.b)); dry = mix(dry, pebbleD, stony * smoothstep(.1, .28, grit.b + (fine.g - .5) * .3) * .62);
+        float trail = 1. - smoothstep(.012, .034, abs(texture2D(uPat, vW.xz * .027 + .13).r - .5) + (fine.g - .5) * .012); dry = mix(dry, mix(vec3(.62, .50, .34), vec3(.78, .66, .47), fine.g), trail * flat_ * .75);
+        vec4 fleck = texture2D(uPat, vW.xz * 2.1 + .37); float litter = smoothstep(.5, .68, texture2D(uPat, vW.xz * .09 + .8).r) * step(.72, fleck.b) * flat_; dry = mix(dry, mix(vec3(.45, .22, .10), vec3(.70, .42, .16), fleck.r), litter * .8 * (1. - trail));
         // 풀: 물이 닿은 곳부터 얼룩얼룩 번진다
         float grow = smoothstep(.0, .34, life * 1.35 - (mid.r * .55 + fine.g * .45) * .62); vec3 grass = mix(uGrassA, uGrassB, clamp(big.g * .45 + mid.r * .5 + fine.g * .45 - .22, 0., 1.));
         vec3 c = mix(dry, grass, grow * smoothstep(.62, .3, steep + (fine.g - .5) * .16));
         // 비탈은 흙벽, 더 가파르면 돌
-        vec4 broad = texture2D(uPat, side * vec2(.13, .21) + .17), rub = texture2D(uPat, side * vec2(.55, .8) + broad.rg * .22); float bed0 = smoothstep(.35, .65, texture2D(uPat, vec2(side.x * .035 + .1, side.y * .42 + broad.r * .16)).r); vec3 bank = mix(mix(vec3(.27, .19, .12), vec3(.43, .315, .20), broad.r), mix(vec3(.40, .33, .25), vec3(.56, .47, .35), rub.r), bed0) * (.8 + .32 * rub.g); c = mix(c, bank, smoothstep(.16, .42, steep + (mid.g - .5) * .18) * (1. - grow * .45));
+        vec4 broad = texture2D(uPat, side * vec2(.13, .21) + .17), rub = texture2D(uPat, side * vec2(.55, .8) + broad.rg * .22); float bed0 = smoothstep(.35, .65, texture2D(uPat, vec2(side.x * .035 + .1, side.y * .42 + broad.r * .16)).r); vec3 bank = mix(mix(vec3(.27, .19, .12), vec3(.43, .315, .20), broad.r), mix(vec3(.40, .33, .25), vec3(.56, .47, .35), rub.r), bed0) * (.9 + .16 * rub.g); bank = mix(bank, bank * vec3(.8, .86, .8) + vec3(.02, .03, .0), smoothstep(.55, .75, broad.g + .1)); c = mix(c, bank, smoothstep(.16, .42, steep + (mid.g - .5) * .18) * (1. - grow * .45));
         // 갓 파낸 자리와 갓 쌓은 흙
         float cut = smoothstep(.015, .09, dug), heap = smoothstep(.015, .09, -dug); vec3 fresh = mix(vec3(.30, .195, .125), vec3(.44, .30, .195), fine.g); c = mix(c, fresh, cut * (1. - grow * .5)); c = mix(c, mix(vec3(.47, .33, .21), vec3(.66, .49, .32), fine.g), heap * (1. - grow * .7));
         // 바위, 모래, 논바닥, 마당, 다듬은 돌, 연못 바닥
@@ -47,7 +54,7 @@ export function makeGround(scene, u) {
         c *= clamp(1. - vL.x * 0. - smoothstep(0., .05, vL.x) * .28, .5, 1.); // 움푹한 곳의 그늘
         diffuseColor.rgb = c; gRough = mix(mix(.96, .62, wet), .35, icy); gBump = vec3(fine.g - .5, 0., mid.g - .5);`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = gRough;")
-      .replace("#include <normal_fragment_maps>", `{ float e = .012; float a0 = fine.g, a1 = texture2D(uPat, (skin + vec2(e, 0.)) * 1.3).g, a2 = texture2D(uPat, (skin + vec2(0., e)) * 1.3).g; vec3 gr = vec3(a1 - a0, 0., a2 - a0) / e * .013; float b0 = wall.b, b1 = texture2D(uPat, (side + vec2(e, 0.)) * .62).b, b2 = texture2D(uPat, (side + vec2(0., e)) * .62).b; gr += vec3(b1 - b0, b2 - b0, b1 - b0) / e * .008 * gStone; normal = normalize(normal - (viewMatrix * vec4(gr, 0.)).xyz); }`);
+      .replace("#include <normal_fragment_maps>", `{ float e = .012; float a0 = fine.g, a1 = texture2D(uPat, (skin + vec2(e, 0.)) * 1.3).g, a2 = texture2D(uPat, (skin + vec2(0., e)) * 1.3).g; vec3 gr = vec3(a1 - a0, 0., a2 - a0) / e * .013 * (1. - .8 * smoothstep(.12, .4, 1. - vN.y)); float b0 = wall.b, b1 = texture2D(uPat, (side + vec2(e, 0.)) * .62).b, b2 = texture2D(uPat, (side + vec2(0., e)) * .62).b; gr += vec3(b1 - b0, b2 - b0, b1 - b0) / e * .008 * gStone; normal = normalize(normal - (viewMatrix * vec4(gr, 0.)).xyz); }`);
   };
   const ground = new THREE.Mesh(g, soil); ground.receiveShadow = true; ground.frustumCulled = false; scene.add(ground);
   const deep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); deep.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + GLSL_GRID).replace("#include <begin_vertex>", "vec3 transformed = vec3(position.x, landAt(gridOf(position.xz)).x, position.z);"); }; // 그림자는 성긴 그물로 드리운다. 눈에 띄는 차이 없이 삼각형을 크게 아낀다

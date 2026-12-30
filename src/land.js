@@ -41,7 +41,7 @@ export function build(def) {
       const z = g.z, bund = g.bund ?? .13; each((i, x, y) => { const d = oval(g, x, y, seed); if (d >= 9) return; const rim = z + bund; if (d < 0) { h[i] = z; lock[i] = 1; kind[i] = FIELD; soak[i] = g.drink ?? .0012; } else if (d < 2.6) h[i] = z + bund * soft(0, 1, d); else { const t = soft(2.6, 9, d); h[i] = rim + (h[i] - rim) * t; } });
       goals.push({ ...g, need: g.need ?? .05, cells: cells(g) });
     } else if (g.t === "pond") {
-      const z = g.z, deep = g.deep ?? .3; each((i, x, y) => { const d = oval(g, x, y, seed), R = Math.min(g.rx, g.ry); if (d < 0) { const k = Math.min(1, -d / R * 1.8); h[i] = z - deep * k * (2 - k); lock[i] = 1; kind[i] = POND; soak[i] = 0; } else if (d < 9) { const t = soft(0, 9, d); h[i] = z + (h[i] - z) * t; } });
+      const z = g.z, deep = g.deep ?? .3; each((i, x, y) => { const d = oval(g, x, y, seed), R = Math.min(g.rx, g.ry); if (d < 0) { const k = Math.min(1, -d / R * 1.8); h[i] = z - deep * k * (2 - k); lock[i] = 1; kind[i] = POND; soak[i] = g.drink ?? 0; } else if (d < 9) { const t = soft(0, 9, d); h[i] = z + (h[i] - z) * t; } });
       goals.push({ ...g, need: g.need ?? .8, cells: cells(g, -1) });
     } else if (g.t === "well") { // 우물: 물이 늘 새어 나가므로 끊기면 마른다
       const list = []; const z = g.z ?? h[g.y * W + g.x]; each((i, x, y) => { const d = Math.sqrt((x - g.x) ** 2 + (y - g.y) ** 2); if (d > 9) return; if (d < 3.2) { h[i] = z - .16; lock[i] = 1; kind[i] = STONE; soak[i] = g.drink ?? .014; list.push(i); } else if (d < 4.6) { h[i] = z; lock[i] = 1; kind[i] = STONE; } else h[i] = z + (h[i] - z) * soft(4.6, 9, d); });
@@ -56,7 +56,7 @@ export function build(def) {
     }
   }
   const homes = (def.homes ?? []).map((o) => {
-    const r = o.r ?? 8, q = { x: o.x, y: o.y, rx: r, ry: r * .8, wave: 0 }; let z = o.z; if (z === undefined) z = h[o.y * W + o.x]; each((i, x, y) => { const d = oval(q, x, y, seed); if (d < 6) { h[i] += (z - h[i]) * (1 - soft(1, 6, d)); if (d < 1) { lock[i] = 1; kind[i] = YARD; } } }); return { ...o, r, z, cells: cells(q) };
+    const r = o.r ?? 8, q = { x: o.x, y: o.y, rx: r, ry: r * .8, wave: 0 }; let z = o.z; if (z === undefined) z = h[o.y * W + o.x] + (o.up ?? 0); each((i, x, y) => { const d = oval(q, x, y, seed); if (d < 6) { h[i] += (z - h[i]) * (1 - soft(1, 6, d)); if (d < 1) { lock[i] = 1; kind[i] = YARD; } } }); return { ...o, r, z, cells: cells(q) };
   });
   const gates = (def.gates ?? []).map((g) => { const c = []; for (let b = -g.half; b <= g.half; b++) for (let a = 0; a < 2; a++) { const x = g.side ? g.x + a : g.x + b, y = g.side ? g.y + b : g.y + a, i = y * W + x; c.push(i); } const list = new Set(c); each((i, x, y) => { const a = g.side ? x - g.x : y - g.y, b = g.side ? y - g.y : x - g.x; if (a < -2 || a > 3 || Math.abs(b) > g.half + 3) return; if (list.has(i)) { h[i] = g.open ? g.low : g.high; } else h[i] = Math.abs(b) <= g.half ? g.low : Math.max(h[i], g.high + .04); lock[i] = 1; kind[i] = STONE; }); return { ...g, open: !!g.open, now: g.open ? 0 : 1, cells: c }; });
   each((i) => { if (h[i] < .3) h[i] = .3; floor[i] = kind[i] === ROCK || lock[i] ? h[i] : Math.max(.12, h[i] - (def.deep ?? .85)); });
