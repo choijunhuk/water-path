@@ -73,8 +73,8 @@ export function makeGame(def) {
       else { let v = 0, wet = 0, dirt = 0; for (const i of g.cells) { v += Math.min(d[i], g.need); wet += d[i]; dirt += m[i]; } g.p = Math.min(1, v / g.need / g.cells.length / .85); g.clean = wet > .5 ? 1 - Math.min(1, dirt / wet / .22) : 1; if (g.clear) g.p *= Math.min(1, g.clean / .45); }
       g.ok = g.p >= .999; if (!g.ok) all = false;
     }
-    if (s.step >= 0) for (const o of s.homes) { let wet = 0; for (const i of o.cells) if (d[i] > .022) wet++; const on = wet > o.cells.length * .06; o.damp = Math.min(1, Math.max(0, o.damp + (on ? .035 : -.02))); if (o.damp >= 1 && s.state === "play") { s.state = "lost"; tool = null; } }
-    if (s.state !== "play") return; s.hold = all && s.step >= 0 ? s.hold + 6 : 0; if (s.hold >= HOLD) { s.state = "won"; tool = null; }
+    if (s.step >= 0) for (const o of s.homes) { let wet = 0; for (const i of o.cells) if (d[i] > .022) wet++; const on = wet > o.cells.length * .06; o.damp = Math.min(1, Math.max(0, o.damp + (on ? .035 : -.02))); if (o.damp >= 1 && !def.free && s.state === "play") { s.state = "lost"; tool = null; } }
+    if (s.state !== "play") return; s.hold = all && !def.free && s.step >= 0 ? s.hold + 6 : 0; if (s.hold >= HOLD) { s.state = "won"; tool = null; }
   };
   s.spades = () => Math.round(s.moved / SPADE);
   s.step = -(def.warm ?? 0) * 60; // 물이 자리를 잡는 동안은 음수
